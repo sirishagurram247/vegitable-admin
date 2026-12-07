@@ -1,96 +1,193 @@
 
+/* ==============================
+   ADMIN LOGIN PAGE
+============================== */
+
+* {
+    box-sizing: border-box;
+}
+
 .admin-login-container {
     min-height: 100vh;
+    width: 100%;
     display: flex;
     justify-content: center;
     align-items: center;
-    background: linear-gradient(135deg, #e8f5e9, #f1f8e9);
-    padding: 20px;
+    padding: 25px;
+    background: linear-gradient(
+        135deg,
+        #e8f5e9,
+        #f1f8e9,
+        #dcedc8
+    );
+    font-family: "Segoe UI", Arial, sans-serif;
 }
+
+/* ==============================
+   LOGIN CARD
+============================== */
 
 .admin-login-card {
     width: 100%;
-    max-width: 420px;
+    max-width: 430px;
+    padding: 42px 38px;
     background: #ffffff;
-    padding: 40px;
-    border-radius: 16px;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+    border-radius: 18px;
+    box-shadow: 0 12px 40px rgba(27, 94, 32, 0.13);
+    text-align: center;
+    border: 1px solid #e8f5e9;
 }
+
+/* ==============================
+   LOGO
+============================== */
 
 .admin-login-logo {
-    font-size: 48px;
-    text-align: center;
-    margin-bottom: 10px;
+    width: 75px;
+    height: 75px;
+    margin: 0 auto 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e8f5e9;
+    border-radius: 50%;
+    font-size: 38px;
 }
 
+/* ==============================
+   HEADING
+============================== */
+
 .admin-login-card h1 {
-    text-align: center;
-    color: #238636;
-    margin-bottom: 8px;
+    margin: 0 0 10px;
+    color: #1b5e20;
+    font-size: 29px;
+    font-weight: 700;
 }
 
 .admin-login-subtitle {
-    text-align: center;
-    color: #666;
+    color: #777777;
     font-size: 14px;
-    margin-bottom: 30px;
+    line-height: 1.6;
+    margin-bottom: 32px;
+}
+
+/* ==============================
+   FORM
+============================== */
+
+.admin-login-card form {
+    width: 100%;
+    text-align: left;
 }
 
 .login-input-group {
-    display: flex;
-    flex-direction: column;
-    margin-bottom: 20px;
+    margin-bottom: 21px;
 }
 
 .login-input-group label {
-    font-weight: 600;
+    display: block;
     margin-bottom: 8px;
-    color: #333;
+    color: #333333;
+    font-size: 14px;
+    font-weight: 600;
 }
 
 .login-input-group input {
-    padding: 13px;
-    border: 1px solid #ccc;
-    border-radius: 8px;
-    font-size: 15px;
+    width: 100%;
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid #d8e2d8;
+    border-radius: 9px;
     outline: none;
+    background: #fafdf9;
+    color: #333333;
+    font-size: 14px;
+    transition: 0.3s ease;
+}
+
+.login-input-group input::placeholder {
+    color: #aaaaaa;
 }
 
 .login-input-group input:focus {
-    border-color: #238636;
-    box-shadow: 0 0 0 2px rgba(35, 134, 54, 0.12);
+    border-color: #2e7d32;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.10);
 }
 
+/* ==============================
+   ERROR MESSAGE
+============================== */
+
 .admin-login-error {
-    color: #dc2626;
-    font-size: 14px;
-    margin-bottom: 15px;
+    padding: 11px;
+    margin: 0 0 18px;
+    border-radius: 7px;
+    background: #ffebee;
+    color: #c62828;
+    font-size: 13px;
+    text-align: center;
 }
+
+/* ==============================
+   LOGIN BUTTON
+============================== */
 
 .admin-login-button {
     width: 100%;
-    padding: 13px;
-    background: #238636;
-    color: white;
+    height: 49px;
+    margin-top: 8px;
     border: none;
-    border-radius: 8px;
+    border-radius: 9px;
+    background: #2e7d32;
+    color: #ffffff;
     font-size: 16px;
     font-weight: 600;
     cursor: pointer;
+    transition: all 0.3s ease;
 }
 
-.admin-login-button:hover {
-    background: #196c2e;
+.admin-login-button:hover:not(:disabled) {
+    background: #1b5e20;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(46, 125, 50, 0.22);
 }
 
 .admin-login-button:disabled {
-    background: #8cba96;
+    background: #81c784;
     cursor: not-allowed;
 }
 
+/* ==============================
+   FOOTER
+============================== */
+
 .admin-login-footer {
-    text-align: center;
-    color: #888;
-    font-size: 13px;
-    margin-top: 25px;
+    margin: 28px 0 0;
+    color: #999999;
+    font-size: 12px;
+}
+
+/* ==============================
+   RESPONSIVE DESIGN
+============================== */
+
+@media (max-width: 480px) {
+    .admin-login-container {
+        padding: 18px;
+    }
+
+    .admin-login-card {
+        padding: 32px 23px;
+        border-radius: 14px;
+    }
+
+    .admin-login-card h1 {
+        font-size: 25px;
+    }
+
+    .admin-login-subtitle {
+        font-size: 13px;
+    }
 }
