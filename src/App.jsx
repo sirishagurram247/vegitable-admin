@@ -1,38 +1,37 @@
-
 import { useEffect, useState } from "react";
 import "./App.css";
+
 import Orders from "./pages/Orders/Orders";
+import OrderManagement from "./pages/Orders/OrderManagement/OrderManagement";
 import { enablePushNotifications } from "./utils/notifications";
 import AdminLogin from "./pages/Orders/AdminLogin/AdminLogin.jsx";
+import NotificationBell from "./components/NotificationBell";
+
+
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [totalOrders, setTotalOrders] = useState(0);
+  const [totalCustomers, setTotalCustomers] = useState(0);
   const [showProductForm, setShowProductForm] = useState(false);
   const [productList, setProductList] = useState([]);
   const [editingProductId, setEditingProductId] = useState(null);
+
   const [admin, setAdmin] = useState(() => {
     const token = localStorage.getItem("adminToken");
     const adminData = localStorage.getItem("adminData");
 
     if (token && adminData) {
-        try {
-            return JSON.parse(adminData);
-        } catch {
-            localStorage.removeItem("adminToken");
-            localStorage.removeItem("adminData");
-        }
+      try {
+        return JSON.parse(adminData);
+      } catch {
+        localStorage.removeItem("adminToken");
+        localStorage.removeItem("adminData");
+      }
     }
 
     return null;
-});
-  const handleEnableNotifications = async () => {
-  try {
-    const message = await enablePushNotifications();
-    alert(message);
-  } catch (error) {
-    console.error("Notification error:", error);
-    alert(error.message || "Failed to enable notifications");
-  }
-};
+  });
 
   const categories = [
     "Leafy Vegetables",
@@ -52,158 +51,243 @@ function App() {
   });
 
   /* =========================
+     ENABLE NOTIFICATIONS
+  ========================= */
+
+  const handleEnableNotifications = async () => {
+    try {
+      const message = await enablePushNotifications();
+      alert(message);
+    } catch (error) {
+      console.error("Notification error:", error);
+      alert(error.message || "Failed to enable notifications");
+    }
+  };
+
+  /* =========================
      FORM CHANGE
   ========================= */
 
   const handleProductChange = (e) => {
     const { name, value } = e.target;
 
-    setProductForm({
-      ...productForm,
+    setProductForm((prev) => ({
+      ...prev,
       [name]: value,
-    });
+    }));
   };
-
+  
   /* =========================
-     FETCH PRODUCTS
-  ========================= */
-const fetchProducts = async () => {
+   FETCH TOTAL ORDERS
+========================= */
+
+const fetchTotalOrders = async () => {
   try {
+    const token = localStorage.getItem("adminToken");
+
     const response = await fetch(
-      "http://localhost:5000/api/products"
+      "http://localhost:5000/api/admin/orders",
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
     );
 
     const data = await response.json();
 
-    console.log("API Status:", response.status);
-    console.log("API Response:", data);
-
     if (!response.ok) {
-      throw new Error(
-        data.message || "Failed to fetch products"
-      );
+      throw new Error(data.message || "Failed to fetch orders");
     }
 
-    const products = Array.isArray(data)
-      ? data
-      : data.products;
+    setTotalOrders(
+      Array.isArray(data.orders) ? data.orders.length : 0
+    );
 
-    if (!Array.isArray(products)) {
-      throw new Error("Products array not found in API response");
-    }
-
-    setProductList(products);
   } catch (error) {
-    console.error("Failed to fetch products:", error);
-    setProductList([]);
+    console.error("Total orders error:", error);
   }
 };
-useEffect(() => {
-  fetchProducts();
-}, []);
+
+const fetchTotalCustomers = async () => {
+  try {
+    const token = localStorage.getItem("adminToken");
+
+    console.log("Admin token exists:", !!token);
+
+    const response = await fetch(
+      "http://localhost:5000/api/admin/orders/customers/count",
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    console.log("Customer API status:", response.status);
+
+    const data = await response.json();
+
+    console.log("Customer API response:", data);
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to fetch customers");
+    }
+
+    setTotalCustomers(Number(data.totalCustomers) || 0);
+
+  } catch (error) {
+    console.error("Total customers error:", error);
+  }
+};
+  /* =========================
+     FETCH PRODUCTS
+  ========================= */
+
+  const fetchProducts = async () => {
+    try {
+      const response = await fetch(
+        "http://localhost:5000/api/products"
+      );
+
+      const data = await response.json();
+
+      console.log("API Status:", response.status);
+      console.log("API Response:", data);
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to fetch products"
+        );
+      }
+
+      const products = Array.isArray(data)
+        ? data
+        : data.products;
+
+      if (!Array.isArray(products)) {
+        throw new Error(
+          "Products array not found in API response"
+        );
+      }
+
+      setProductList(products);
+    } catch (error) {
+      console.error("Failed to fetch products:", error);
+      setProductList([]);
+    }
+  };
+
+  useEffect(() => {
+    if (admin) {
+      fetchProducts();
+      fetchTotalOrders();
+      fetchTotalCustomers();
+    }
+  }, [admin]);
+
+ ;
+
   /* =========================
      EDIT PRODUCT
   ========================= */
 
   const handleEditProduct = (product) => {
-  setEditingProductId(product.id);
+    setEditingProductId(product.id);
 
-  setProductForm({
-    name: product.name ?? "",
-    description: product.description ?? "",
-    price: product.price ?? "",
-    category: product.category ?? "",
-    image: null,
-    stock: product.stock ?? "",
-    unit: product.unit ?? "",
-    rating: product.rating ?? "",
-  });
+    setProductForm({
+      name: product.name ?? "",
+      description: product.description ?? "",
+      price: product.price ?? "",
+      category: product.category ?? "",
+      image: null,
+      stock: product.stock ?? "",
+      unit: product.unit ?? "",
+      rating: product.rating ?? "",
+    });
 
-  setShowProductForm(true);
+    setShowProductForm(true);
 
-  // Scroll to the form
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth",
-  });
-};
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  };
 
   /* =========================
      ADD / UPDATE PRODUCT
   ========================= */
 
- const handleAddProduct = async (e) => {
-  e.preventDefault();
+  const handleAddProduct = async (e) => {
+    e.preventDefault();
 
-  try {
-    const formData = new FormData();
+    try {
+      const formData = new FormData();
 
-    formData.append("name", productForm.name);
-    formData.append("description", productForm.description);
-    formData.append("price", productForm.price);
-    formData.append("category", productForm.category);
-    formData.append("stock", productForm.stock);
-    formData.append("unit", productForm.unit);
-    formData.append("rating", productForm.rating || 0);
+      formData.append("name", productForm.name);
+      formData.append("description", productForm.description);
+      formData.append("price", productForm.price);
+      formData.append("category", productForm.category);
+      formData.append("stock", productForm.stock);
+      formData.append("unit", productForm.unit);
+      formData.append("rating", productForm.rating || 0);
 
-    // Include the image only when a new one is selected
-    if (productForm.image instanceof File) {
-      formData.append("image", productForm.image);
-    }
+      if (productForm.image instanceof File) {
+        formData.append("image", productForm.image);
+      }
 
-    const isEditing = editingProductId !== null;
+      const isEditing = editingProductId !== null;
 
-    const url = isEditing
-      ? `http://localhost:5000/api/products/${editingProductId}`
-      : "http://localhost:5000/api/products";
+      const url = isEditing
+        ? `http://localhost:5000/api/products/${editingProductId}`
+        : "http://localhost:5000/api/products";
 
-    const response = await fetch(url, {
-      method: isEditing ? "PUT" : "POST",
-      body: formData,
-    });
+      const response = await fetch(url, {
+        method: isEditing ? "PUT" : "POST",
+        body: formData,
+      });
 
-    const data = await response.json();
+      const data = await response.json();
 
-    console.log("Server response:", data);
+      console.log("Server response:", data);
 
-    if (!response.ok) {
-      throw new Error(
-        data.message ||
-          `Failed to ${isEditing ? "update" : "add"} product`
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+            `Failed to ${isEditing ? "update" : "add"} product`
+        );
+      }
+
+      alert(
+        isEditing
+          ? "Product updated successfully! ✅"
+          : "Product added successfully! ✅"
       );
+
+      await fetchProducts();
+
+      setEditingProductId(null);
+
+      setProductForm({
+        name: "",
+        description: "",
+        price: "",
+        category: "",
+        image: null,
+        stock: "",
+        unit: "",
+        rating: "",
+      });
+
+      setShowProductForm(false);
+    } catch (error) {
+      console.error("Save product error:", error);
+      alert(error.message || "Something went wrong");
     }
+  };
 
-    alert(
-      isEditing
-        ? "Product updated successfully! ✅"
-        : "Product added successfully! ✅"
-    );
-
-    // Refresh products from the backend
-    await fetchProducts();
-
-    // Reset form
-    setEditingProductId(null);
-
-    setProductForm({
-      name: "",
-      description: "",
-      price: "",
-      category: "",
-      image: null,
-      stock: "",
-      unit: "",
-      rating: "",
-    });
-
-    // Close the form
-    setShowProductForm(false);
-  } catch (error) {
-    console.error("Save product error:", error);
-
-    alert(error.message || "Something went wrong");
-  }
-};
   /* =========================
      DELETE PRODUCT
   ========================= */
@@ -237,19 +321,12 @@ useEffect(() => {
 
       alert("Product deleted successfully! 🗑️");
 
-      // Remove from screen
       setProductList((prevProducts) =>
-        prevProducts.filter(
-          (product) => product.id !== id
-        )
+        prevProducts.filter((product) => product.id !== id)
       );
-
     } catch (error) {
       console.error(error);
-
-      alert(
-        error.message || "Something went wrong"
-      );
+      alert(error.message || "Something went wrong");
     }
   };
 
@@ -275,65 +352,123 @@ useEffect(() => {
   };
 
   /* =========================
-     MENU
+     MENU ITEMS
   ========================= */
 
   const menuItems = [
     "Dashboard",
     "Products",
     "Orders",
-    "Users",
+    "Order Management",
+    "Customers",
   ];
+
+  /* =========================
+     ADMIN LOGIN
+  ========================= */
+
   const handleAdminLogin = (data) => {
     localStorage.setItem("adminToken", data.token);
     localStorage.setItem("adminData", JSON.stringify(data.admin));
-    setAdmin(data.admin);
-};
 
-const handleLogout = () => {
+    setAdmin(data.admin);
+  };
+
+  /* =========================
+     ADMIN LOGOUT
+  ========================= */
+
+  const handleLogout = () => {
     localStorage.removeItem("adminToken");
     localStorage.removeItem("adminData");
+
     setAdmin(null);
-};
-if (!admin) {
+    setSidebarOpen(false);
+  };
+
+  /* =========================
+     SIDEBAR MENU CLICK
+  ========================= */
+
+  const handleMenuClick = (item) => {
+    setActivePage(item);
+    setSidebarOpen(false);
+  };
+
+  if (!admin) {
     return <AdminLogin onLogin={handleAdminLogin} />;
-}
+  }
+
   return (
     <div className="admin-container">
+
+      {/* =========================
+          HAMBURGER BUTTON
+      ========================= */}
+
+      <button
+        type="button"
+        className="hamburger-btn"
+        onClick={() => setSidebarOpen((prev) => !prev)}
+        aria-label="Toggle navigation menu"
+        aria-expanded={sidebarOpen}
+      >
+        {sidebarOpen ? "✕" : "☰"}
+      </button>
+
+      {/* =========================
+          MOBILE OVERLAY
+      ========================= */}
+
+      {sidebarOpen && (
+        <div
+          className="sidebar-overlay"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
 
       {/* =========================
           SIDEBAR
       ========================= */}
 
-      <aside className="sidebar">
-
+      <aside
+        className={`sidebar ${
+          sidebarOpen ? "sidebar-open" : ""
+        }`}
+      >
         <div className="logo">
           🥕 Vegetable Admin
         </div>
 
         <nav>
-  {menuItems.map((item) => (
-    <button
-      key={item}
-      className={
-        activePage === item
-          ? "menu-item active"
-          : "menu-item"
-      }
-      onClick={() => setActivePage(item)}
-    >
-      {item === "Dashboard" && "📊"}
-      {item === "Products" && "🥦"}
-      {item === "Orders" && "📦"}
-      {item === "Users" && "👥"}
+          {menuItems.map((item) => (
+            <button
+              key={item}
+              type="button"
+              className={
+                activePage === item
+                  ? "menu-item active"
+                  : "menu-item"
+              }
+              onClick={() => handleMenuClick(item)}
+            >
+              {item === "Dashboard" && "📊"}
+              {item === "Products" && "🥦"}
+              {item === "Orders" && "📦"}
+              {item === "Order Management" && "📋"}
+              {item === "Customers" && "👥"}
 
-      <span>{item}</span>
-    </button>
-  ))}
-</nav>
-<button className="logout" onClick={handleLogout}>
-    🚪 Logout
-</button>
+              <span>{item}</span>
+            </button>
+          ))}
+        </nav>
+
+        <button
+          className="logout"
+          onClick={handleLogout}
+        >
+          🚪 Logout
+        </button>
       </aside>
 
       {/* =========================
@@ -345,7 +480,6 @@ if (!admin) {
         {/* TOP BAR */}
 
         <header className="topbar">
-
           <div>
             <h1>{activePage}</h1>
 
@@ -355,6 +489,13 @@ if (!admin) {
           </div>
 
           <div className="admin-profile">
+
+  {/* IN-APP NEW ORDER NOTIFICATIONS */}
+  <NotificationBell
+    onOpenOrders={() => setActivePage("Orders")}
+  />
+
+  {/* EXISTING BROWSER PUSH NOTIFICATIONS */}
   <button
     type="button"
     className="notification-button"
@@ -363,9 +504,11 @@ if (!admin) {
     🔔 Enable Notifications
   </button>
 
-  👤 Admin
-</div>
+  <span className="admin-profile-name">
+    👤 vamsi vangalapati
+  </span>
 
+</div>
         </header>
 
         {/* =========================
@@ -374,76 +517,54 @@ if (!admin) {
 
         {activePage === "Dashboard" && (
           <section>
-
             <div className="cards">
 
               <div className="dashboard-card">
-
-                <div className="card-icon">
-                  🥦
-                </div>
+                <div className="card-icon">🥦</div>
 
                 <div>
                   <h3>Total Products</h3>
                   <h2>{productList.length}</h2>
                 </div>
-
               </div>
 
               <div className="dashboard-card">
-
-                <div className="card-icon">
-                  👥
-                </div>
+                <div className="card-icon">👥</div>
 
                 <div>
-                  <h3>Total Users</h3>
-                  <h2>0</h2>
+                  <h3>Total Customers</h3>
+                  <h2>{totalCustomers}</h2>
                 </div>
-
               </div>
 
               <div className="dashboard-card">
-
-                <div className="card-icon">
-                  📦
-                </div>
+                <div className="card-icon">📦</div>
 
                 <div>
                   <h3>Total Orders</h3>
-                  <h2>0</h2>
+                  <h2>{totalOrders}</h2>
                 </div>
-
               </div>
 
               <div className="dashboard-card">
-
-                <div className="card-icon">
-                  💰
-                </div>
+                <div className="card-icon">💰</div>
 
                 <div>
                   <h3>Total Sales</h3>
-                  <h2>₹0</h2>
+                  <h2>0</h2>
                 </div>
-
               </div>
 
             </div>
 
             <div className="welcome-box">
-
-              <h2>
-                Welcome Admin 👋
-              </h2>
+              <h2>Welcome Admin 👋</h2>
 
               <p>
-                Manage products, orders and users
+                Manage products, orders and customers
                 from this dashboard.
               </p>
-
             </div>
-
           </section>
         )}
 
@@ -455,10 +576,7 @@ if (!admin) {
           <section className="page-section">
 
             <div className="section-header">
-
-              <h2>
-                Products Management
-              </h2>
+              <h2>Products Management</h2>
 
               <button
                 className="add-button"
@@ -466,7 +584,6 @@ if (!admin) {
               >
                 + Add Product
               </button>
-
             </div>
 
             {/* PRODUCT FORM */}
@@ -481,10 +598,7 @@ if (!admin) {
                 </h3>
 
                 <form onSubmit={handleAddProduct}>
-
                   <div className="form-grid">
-
-                    {/* NAME */}
 
                     <input
                       type="text"
@@ -495,15 +609,12 @@ if (!admin) {
                       required
                     />
 
-                    {/* CATEGORY */}
-
                     <select
                       name="category"
                       value={productForm.category}
                       onChange={handleProductChange}
                       required
                     >
-
                       <option value="">
                         Select Category
                       </option>
@@ -516,10 +627,7 @@ if (!admin) {
                           {category}
                         </option>
                       ))}
-
                     </select>
-
-                    {/* PRICE */}
 
                     <input
                       type="number"
@@ -530,8 +638,6 @@ if (!admin) {
                       required
                     />
 
-                    {/* STOCK */}
-
                     <input
                       type="number"
                       name="stock"
@@ -541,8 +647,6 @@ if (!admin) {
                       required
                     />
 
-                    {/* UNIT */}
-
                     <input
                       type="text"
                       name="unit"
@@ -551,8 +655,6 @@ if (!admin) {
                       onChange={handleProductChange}
                       required
                     />
-
-                    {/* RATING */}
 
                     <input
                       type="number"
@@ -565,24 +667,19 @@ if (!admin) {
                       onChange={handleProductChange}
                     />
 
-                    {/* IMAGE */}
-
                     <input
                       type="file"
                       name="image"
                       accept="image/*"
                       onChange={(e) =>
-                        setProductForm({
-                          ...productForm,
-                          image:
-                            e.target.files[0],
-                        })
+                        setProductForm((prev) => ({
+                          ...prev,
+                          image: e.target.files[0],
+                        }))
                       }
                     />
 
                   </div>
-
-                  {/* DESCRIPTION */}
 
                   <textarea
                     name="description"
@@ -591,8 +688,6 @@ if (!admin) {
                     onChange={handleProductChange}
                     required
                   />
-
-                  {/* SAVE */}
 
                   <button
                     type="submit"
@@ -603,14 +698,11 @@ if (!admin) {
                       : "Save Product"}
                   </button>
 
-                  {/* CANCEL EDIT */}
-
                   {editingProductId && (
                     <button
                       type="button"
                       className="cancel-button"
                       onClick={() => {
-
                         setEditingProductId(null);
 
                         setProductForm({
@@ -625,137 +717,86 @@ if (!admin) {
                         });
 
                         setShowProductForm(false);
-
                       }}
                     >
                       Cancel
                     </button>
                   )}
-
                 </form>
-
               </div>
             )}
 
             {/* PRODUCTS TABLE */}
 
             <div className="products-table-container">
-
-              <h3>
-                All Products
-              </h3>
+              <h3>All Products</h3>
 
               <table className="products-table">
-
                 <thead>
-
                   <tr>
-
                     <th>Image</th>
-
                     <th>Name</th>
-
                     <th>Price</th>
-
                     <th>Category</th>
-
                     <th>Stock</th>
-
                     <th>Unit</th>
-
                     <th>Rating</th>
-
                     <th>Actions</th>
-
                   </tr>
-
                 </thead>
 
                 <tbody>
-
                   {productList.length === 0 ? (
-
                     <tr>
-
                       <td
                         colSpan="8"
                         className="no-products"
                       >
                         No products found.
                       </td>
-
                     </tr>
-
                   ) : (
-
                     productList.map((product) => (
-
                       <tr key={product.id}>
 
-                        {/* IMAGE */}
-<td>
-  {product.image ? (
-    <img
-      src={
-        product.image.startsWith("http")
-          ? product.image
-          : `http://localhost:5000${
-              product.image.startsWith("/")
-                ? product.image
-                : `/${product.image}`
-            }`
-      }
-      alt={product.name}
-      className="admin-product-image"
-      onError={(e) => {
-        e.currentTarget.style.display = "none";
-      }}
-    />
-  ) : (
-    <div className="no-image">🥦</div>
-  )}
-</td>
-  
-                        {/* NAME */}
-
                         <td>
-                          {product.name}
+                          {product.image ? (
+                            <img
+                              src={
+                                product.image.startsWith("http")
+                                  ? product.image
+                                  : `http://localhost:5000${
+                                      product.image.startsWith("/")
+                                        ? product.image
+                                        : `/${product.image}`
+                                    }`
+                              }
+                              alt={product.name}
+                              className="admin-product-image"
+                              onError={(e) => {
+                                e.currentTarget.style.display = "none";
+                              }}
+                            />
+                          ) : (
+                            <div className="no-image">
+                              🥦
+                            </div>
+                          )}
                         </td>
 
-                        {/* PRICE */}
+                        <td>{product.name}</td>
 
-                        <td>
-                          ₹{product.price}
-                        </td>
+                        <td>₹{product.price}</td>
 
-                        {/* CATEGORY */}
+                        <td>{product.category}</td>
 
-                        <td>
-                          {product.category}
-                        </td>
+                        <td>{product.stock}</td>
 
-                        {/* STOCK */}
+                        <td>{product.unit}</td>
 
-                        <td>
-                          {product.stock}
-                        </td>
-
-                        {/* UNIT */}
-
-                        <td>
-                          {product.unit}
-                        </td>
-
-                        {/* RATING */}
-
-                        <td>
-                          ⭐ {product.rating}
-                        </td>
-
-                        {/* ACTIONS */}
+                        <td>⭐ {product.rating}</td>
 
                         <td className="action-buttons">
-
                           <button
                             className="edit-button"
                             onClick={() =>
@@ -768,29 +809,19 @@ if (!admin) {
                           <button
                             className="delete-button"
                             onClick={() =>
-                              handleDeleteProduct(
-                                product.id
-                              )
+                              handleDeleteProduct(product.id)
                             }
                           >
                             🗑️ Delete
                           </button>
-                          
-
                         </td>
 
                       </tr>
-
                     ))
-
                   )}
-
                 </tbody>
-
               </table>
-
             </div>
-
           </section>
         )}
 
@@ -799,39 +830,40 @@ if (!admin) {
         ========================= */}
 
         {activePage === "Orders" && <Orders />}
+
         {/* =========================
-            USERS
+            ORDER MANAGEMENT
         ========================= */}
 
-        {activePage === "Users" && (
+        {activePage === "Order Management" && (
+          <OrderManagement />
+        )}
+
+        {/* =========================
+            CUSTOMERS
+        ========================= */}
+
+        {activePage === "Customers" && (
           <section className="page-section">
 
             <div className="section-header">
-
-              <h2>
-                Users Management
-              </h2>
-
+              <h2>Customers Management</h2>
             </div>
 
             <div className="empty-box">
-
-              <h3>
-                👥 Users
-              </h3>
+              <h3>👥 Customers</h3>
 
               <p>
-                Registered users will appear here.
+                Registered customers will appear here.
               </p>
-
             </div>
 
           </section>
         )}
 
       </main>
-
     </div>
-  )};
+  );
+}
 
 export default App;

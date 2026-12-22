@@ -6,7 +6,7 @@ import adminSocket from "../../adminSocket";
 const API_URL = "http://localhost:5000";
 
 const allStatuses = [
-    "Pending",
+    // "Pending",
     "Confirmed",
     "Packed",
     "Shipped",
@@ -210,10 +210,10 @@ const stopGPSTracking = (orderId) => {
 
         if (!order) return;
 
-        const currentStatus = order.status || "Pending";
+        const currentStatus = order.status || "confirmed";
 
         const beforeShipping = [
-            "Pending",
+            
             "Confirmed",
             "Packed",
         ].includes(currentStatus);
@@ -230,25 +230,35 @@ const stopGPSTracking = (orderId) => {
             order.expected_delivery_time || null;
 
         if (newStatus === "Out for Delivery") {
-            const enteredTime = window.prompt(
-                "Enter expected delivery date and time:\nYYYY-MM-DDTHH:mm\nExample: 2026-12-04T18:00"
-            );
+    const enteredTime = window.prompt(
+        "Enter expected delivery time (24-hour format)\nExample: 18:30 for 6:30 PM"
+    );
 
-            if (!enteredTime) return;
+    if (!enteredTime) return;
 
-            const parsedDate = new Date(enteredTime);
+    // Validate HH:mm format
+    if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(enteredTime)) {
+        alert("Please enter a valid time. Example: 18:30");
+        return;
+    }
 
-            if (Number.isNaN(parsedDate.getTime())) {
-                alert("Please enter a valid date and time.");
-                return;
-            }
+    // Get today's date using Admin's local time
+    const now = new Date();
 
-            expected_delivery_time = enteredTime;
-        }
+    const [hours, minutes] = enteredTime.split(":").map(Number);
 
-        const confirmed = window.confirm(
-            `Change order #${orderId} from ${currentStatus} to ${newStatus}?`
-        );
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+
+    // MySQL DATETIME format: YYYY-MM-DD HH:mm:ss
+    expected_delivery_time =
+        `${year}-${month}-${day} ${enteredTime}:00`;
+}
+
+       const confirmed = window.confirm(
+    `Change order ${order.order_number || `#${order.id}`} from ${currentStatus} to ${newStatus}?`
+    );
 
         if (!confirmed) return;
 
@@ -304,8 +314,8 @@ const stopGPSTracking = (orderId) => {
             }
 
             alert(
-                `Order #${orderId} updated to ${newStatus}.`
-            );
+    `Order ${order.order_number || `#${order.id}`} updated to ${newStatus}.`
+);
 
         } catch (error) {
             console.error("Update status error:", error);
@@ -368,10 +378,10 @@ const stopGPSTracking = (orderId) => {
 
                             {orders.map((order) => {
                                 const currentStatus =
-                                    order.status || "Pending";
+                                    order.status || "Confirmed";
 
                                 const canCancel = [
-                                    "Pending",
+                                    // "Pending",
                                     "Confirmed",
                                     "Packed",
                                 ].includes(currentStatus);
@@ -388,9 +398,9 @@ const stopGPSTracking = (orderId) => {
                                     <tr key={order.id}>
 
                                         <td>
-                                            <strong>
-                                                #{order.id}
-                                            </strong>
+                                       <strong className="customer-order-id">
+                                       {order.order_number || `#${order.id}`}
+                                       </strong>
                                         </td>
 
                                         <td>
@@ -488,14 +498,13 @@ const stopGPSTracking = (orderId) => {
                                                 order.expected_delivery_time && (
                                                     <small className="delivery-time">
                                                         Expected:{" "}
-                                                        {new Date(
-                                                            order.expected_delivery_time
-                                                        ).toLocaleString("en-IN", {
-                                                            day: "2-digit",
-                                                            month: "short",
-                                                            hour: "2-digit",
-                                                            minute: "2-digit",
-                                                        })}
+                                                       {new Date(
+                                                     String(order.expected_delivery_time).replace(" ", "T")
+                                                         ).toLocaleTimeString("en-IN", {
+                                                         hour: "2-digit",
+                                                         minute: "2-digit",
+                                                         hour12: true,
+                                                         })}
                                                     </small>
                                                 )}
                                         </td>
