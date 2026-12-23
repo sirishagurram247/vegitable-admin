@@ -52,7 +52,9 @@ function NotificationBell({ onOpenOrders }) {
         );
       }
 
-      const list = Array.isArray(data.notifications)
+      const list = Array.isArray(data)
+        ? data
+        : Array.isArray(data.notifications)
         ? data.notifications
         : [];
 
@@ -72,6 +74,7 @@ function NotificationBell({ onOpenOrders }) {
 
     fetchNotifications();
 
+    // NEW ORDER NOTIFICATION
     const handleNewOrder = (newNotification) => {
       const notification = normalizeNotification(newNotification);
 
@@ -90,22 +93,44 @@ function NotificationBell({ onOpenOrders }) {
       });
     };
 
-    adminSocket.on(
-      "new-order-notification",
-      handleNewOrder
-    );
+    // SOCKET CONNECTION
+    const handleConnect = () => {
+      console.log(
+        "Admin notification socket connected:",
+        adminSocket.id
+      );
+    };
+
+    const handleConnectError = (error) => {
+      console.error(
+        "Admin notification socket error:",
+        error.message
+      );
+    };
+
+    const handleDisconnect = (reason) => {
+      console.log(
+        "Admin notification socket disconnected:",
+        reason
+      );
+    };
+
+    adminSocket.on("new-order-notification", handleNewOrder);
+    adminSocket.on("connect", handleConnect);
+    adminSocket.on("connect_error", handleConnectError);
+    adminSocket.on("disconnect", handleDisconnect);
 
     if (!adminSocket.connected) {
       adminSocket.connect();
     }
 
     return () => {
-      adminSocket.off(
-        "new-order-notification",
-        handleNewOrder
-      );
+      adminSocket.off("new-order-notification", handleNewOrder);
+      adminSocket.off("connect", handleConnect);
+      adminSocket.off("connect_error", handleConnectError);
+      adminSocket.off("disconnect", handleDisconnect);
 
-      // Do not disconnect here. The Orders page may use this socket too.
+      // Do not disconnect here because other pages may use this socket.
     };
   }, []);
 
@@ -154,6 +179,7 @@ function NotificationBell({ onOpenOrders }) {
     }
   };
 
+  // FORMAT DATE
   const formatDate = (dateValue) => {
     if (!dateValue) return "";
 
@@ -169,21 +195,6 @@ function NotificationBell({ onOpenOrders }) {
       minute: "2-digit",
     });
   };
-  const handleConnect = () => {
-  console.log("Admin notification socket connected:", adminSocket.id);
-};
-
-const handleConnectError = (error) => {
-  console.error("Admin notification socket error:", error.message);
-};
-
-const handleDisconnect = (reason) => {
-  console.log("Admin notification socket disconnected:", reason);
-};
-
-adminSocket.on("connect", handleConnect);
-adminSocket.on("connect_error", handleConnectError);
-adminSocket.on("disconnect", handleDisconnect);
 
   return (
     <div className="notification-wrapper">
@@ -248,9 +259,7 @@ adminSocket.on("disconnect", handleDisconnect);
                     className={`notification-item ${
                       notification.isRead ? "read" : "unread"
                     }`}
-                    onClick={() =>
-                      handleMarkAsRead(notification)
-                    }
+                    onClick={() => handleMarkAsRead(notification)}
                   >
                     <div className="notification-item-icon">
                       📦
