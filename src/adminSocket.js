@@ -1,7 +1,7 @@
-
 import { io } from "socket.io-client";
+import BASE_URL from "./config/api";
 
-const SOCKET_URL = "http://localhost:5000";
+const SOCKET_URL = BASE_URL;
 
 const adminSocket = io(SOCKET_URL, {
     autoConnect: false,
@@ -15,4 +15,3 @@ const adminSocket = io(SOCKET_URL, {
 });
 
 export default adminSocket;
-

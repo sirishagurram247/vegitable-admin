@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import "./AdminLogin.css";
+import BASE_URL from "../../../config/api";
 
 function AdminLogin({ onLogin }) {
     const [email, setEmail] = useState("");
@@ -16,7 +17,7 @@ function AdminLogin({ onLogin }) {
 
         try {
             const response = await fetch(
-                "http://localhost:5000/api/admin/auth/login",
+        `${BASE_URL}/api/admin/auth/login`,
                 {
                     method: "POST",
                     headers: {

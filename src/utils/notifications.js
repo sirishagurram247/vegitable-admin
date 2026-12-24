@@ -1,5 +1,5 @@
 
-const API_URL = "http://localhost:5000";
+import BASE_URL from "../config/api";
 
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -50,7 +50,7 @@ export async function enablePushNotifications() {
     });
   }
 
-  const response = await fetch(`${API_URL}/api/push/subscribe`, {
+  const response = await fetch(`${BASE_URL}/api/push/subscribe`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

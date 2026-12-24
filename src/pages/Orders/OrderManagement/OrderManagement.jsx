@@ -1,8 +1,9 @@
 
 import React, { useEffect, useState } from "react";
 import "./OrderManagement.css";
+import BASE_URL from "../../../config/api";
 
-const API_URL = "http://localhost:5000";
+
 
 const statuses = [
     "Confirmed",
@@ -22,7 +23,7 @@ function OrderManagement() {
             const token = localStorage.getItem("adminToken");
 
             const response = await fetch(
-                `${API_URL}/api/admin/orders`,
+               `${BASE_URL}/api/admin/orders`,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -218,9 +219,9 @@ function OrderManagement() {
                                                         src={
                                                             item.product_image.startsWith("http")
                                                                 ? item.product_image
-                                                                : `${API_URL}${item.product_image.startsWith("/")
-                                                                    ? item.product_image
-                                                                    : `/${item.product_image}`}`
+                                                                : `${BASE_URL}${item.product_image.startsWith("/")
+    ? item.product_image
+    : `/${item.product_image}`}`
                                                         }
                                                         alt={item.product_name}
                                                         onError={(e) => {

@@ -2,8 +2,9 @@
 import React, { useEffect, useState, useRef } from "react";
 import "./Orders.css";
 import adminSocket from "../../adminSocket";
+import BASE_URL from "../../config/api";
 
-const API_URL = "http://localhost:5000";
+
 
 const allStatuses = [
     // "Pending",
@@ -125,7 +126,7 @@ const stopGPSTracking = (orderId) => {
             const token = localStorage.getItem("adminToken");
 
             const response = await fetch(
-                `${API_URL}/api/admin/orders`,
+               `${BASE_URL}/api/admin/orders`,
                 {
                     method: "GET",
                     headers: {
@@ -266,7 +267,7 @@ const stopGPSTracking = (orderId) => {
             const token = localStorage.getItem("adminToken");
 
             const response = await fetch(
-                `${API_URL}/api/admin/orders/${orderId}/status`,
+             `${BASE_URL}/api/admin/orders/${orderId}/status`,
                 {
                     method: "PUT",
                     headers: {
@@ -423,7 +424,7 @@ const stopGPSTracking = (orderId) => {
                                                             className="product-info"
                                                         >
                                                             <img
-                                                                src={`${API_URL}${item.product_image}`}
+                                                                src={`${BASE_URL}${item.product_image}`}
                                                                 alt={item.product_name}
                                                                 onError={(e) => {
                                                                     e.target.style.display = "none";

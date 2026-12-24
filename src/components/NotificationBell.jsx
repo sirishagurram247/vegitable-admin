@@ -2,8 +2,9 @@
 import { useEffect, useState } from "react";
 import "./NotificationBell.css";
 import adminSocket from "../adminSocket";
+import BASE_URL from "../config/api";
 
-const API_URL = "http://localhost:5000";
+
 
 function normalizeNotification(item) {
   return {
@@ -36,7 +37,7 @@ function NotificationBell({ onOpenOrders }) {
       setLoading(true);
 
       const response = await fetch(
-        `${API_URL}/api/admin/notifications`,
+        `${BASE_URL}/api/admin/notifications`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -146,7 +147,7 @@ function NotificationBell({ onOpenOrders }) {
 
     try {
       const response = await fetch(
-        `${API_URL}/api/admin/notifications/${notification.id}/read`,
+      `${BASE_URL}/api/admin/notifications/${notification.id}/read`,
         {
           method: "PATCH",
           headers: {

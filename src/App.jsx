@@ -6,6 +6,7 @@ import OrderManagement from "./pages/Orders/OrderManagement/OrderManagement";
 import { enablePushNotifications } from "./utils/notifications";
 import AdminLogin from "./pages/Orders/AdminLogin/AdminLogin.jsx";
 import NotificationBell from "./components/NotificationBell";
+import BASE_URL from "./config/api";
 
 
 function App() {
@@ -86,7 +87,7 @@ const fetchTotalOrders = async () => {
     const token = localStorage.getItem("adminToken");
 
     const response = await fetch(
-      "http://localhost:5000/api/admin/orders",
+      "${BASE_URL}/api/admin/orders",
       {
         method: "GET",
         headers: {
@@ -117,7 +118,7 @@ const fetchTotalCustomers = async () => {
     console.log("Admin token exists:", !!token);
 
     const response = await fetch(
-      "http://localhost:5000/api/admin/orders/customers/count",
+      "${BASE_URL}/api/admin/orders/customers/count",
       {
         method: "GET",
         headers: {
@@ -149,7 +150,7 @@ const fetchTotalCustomers = async () => {
   const fetchProducts = async () => {
     try {
       const response = await fetch(
-        "http://localhost:5000/api/products"
+        "${BASE_URL}/api/products"
       );
 
       const data = await response.json();
@@ -241,8 +242,8 @@ const fetchTotalCustomers = async () => {
       const isEditing = editingProductId !== null;
 
       const url = isEditing
-        ? `http://localhost:5000/api/products/${editingProductId}`
-        : "http://localhost:5000/api/products";
+        ? `${BASE_URL}/api/products/${editingProductId}`
+        : "${BASE_URL}/api/products";
 
       const response = await fetch(url, {
         method: isEditing ? "PUT" : "POST",
@@ -303,7 +304,7 @@ const fetchTotalCustomers = async () => {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/api/products/${id}`,
+        `${BASE_URL}/api/products/${id}`,
         {
           method: "DELETE",
         }
@@ -765,7 +766,7 @@ const fetchTotalCustomers = async () => {
                               src={
                                 product.image.startsWith("http")
                                   ? product.image
-                                  : `http://localhost:5000${
+                                  : `${BASE_URL}${
                                       product.image.startsWith("/")
                                         ? product.image
                                         : `/${product.image}`
