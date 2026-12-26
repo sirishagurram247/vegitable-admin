@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import "./App.css";
 
@@ -7,7 +8,6 @@ import { enablePushNotifications } from "./utils/notifications";
 import AdminLogin from "./pages/Orders/AdminLogin/AdminLogin.jsx";
 import NotificationBell from "./components/NotificationBell";
 import BASE_URL from "./config/api";
-
 
 function App() {
   const [activePage, setActivePage] = useState("Dashboard");
@@ -40,7 +40,7 @@ function App() {
     "Fresh Vegetables",
   ];
 
-  const [productForm, setProductForm] = useState({
+  const initialProductForm = {
     name: "",
     description: "",
     price: "",
@@ -49,12 +49,11 @@ function App() {
     stock: "",
     unit: "",
     rating: "",
-  });
+  };
 
-  /* =========================
-     ENABLE NOTIFICATIONS
-  ========================= */
+  const [productForm, setProductForm] = useState(initialProductForm);
 
+  // ENABLE NOTIFICATIONS
   const handleEnableNotifications = async () => {
     try {
       const message = await enablePushNotifications();
@@ -65,10 +64,7 @@ function App() {
     }
   };
 
-  /* =========================
-     FORM CHANGE
-  ========================= */
-
+  // FORM CHANGE
   const handleProductChange = (e) => {
     const { name, value } = e.target;
 
@@ -77,86 +73,74 @@ function App() {
       [name]: value,
     }));
   };
-  
-  /* =========================
-   FETCH TOTAL ORDERS
-========================= */
 
-const fetchTotalOrders = async () => {
-  try {
-    const token = localStorage.getItem("adminToken");
-
-    const response = await fetch(
-      "${BASE_URL}/api/admin/orders",
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to fetch orders");
-    }
-
-    setTotalOrders(
-      Array.isArray(data.orders) ? data.orders.length : 0
-    );
-
-  } catch (error) {
-    console.error("Total orders error:", error);
-  }
-};
-
-const fetchTotalCustomers = async () => {
-  try {
-    const token = localStorage.getItem("adminToken");
-
-    console.log("Admin token exists:", !!token);
-
-    const response = await fetch(
-      "${BASE_URL}/api/admin/orders/customers/count",
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-
-    console.log("Customer API status:", response.status);
-
-    const data = await response.json();
-
-    console.log("Customer API response:", data);
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to fetch customers");
-    }
-
-    setTotalCustomers(Number(data.totalCustomers) || 0);
-
-  } catch (error) {
-    console.error("Total customers error:", error);
-  }
-};
-  /* =========================
-     FETCH PRODUCTS
-  ========================= */
-
-  const fetchProducts = async () => {
+  // FETCH TOTAL ORDERS
+  const fetchTotalOrders = async () => {
     try {
+      const token = localStorage.getItem("adminToken");
+
       const response = await fetch(
-        "${BASE_URL}/api/products"
+        `${BASE_URL}/api/admin/orders`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
       );
 
       const data = await response.json();
 
-      console.log("API Status:", response.status);
-      console.log("API Response:", data);
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to fetch orders");
+      }
+
+      setTotalOrders(
+        Array.isArray(data.orders) ? data.orders.length : 0
+      );
+    } catch (error) {
+      console.error("Total orders error:", error);
+    }
+  };
+
+  // FETCH TOTAL CUSTOMERS
+  const fetchTotalCustomers = async () => {
+    try {
+      const token = localStorage.getItem("adminToken");
+
+      const response = await fetch(
+        `${BASE_URL}/api/admin/orders/customers/count`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to fetch customers");
+      }
+
+      setTotalCustomers(Number(data.totalCustomers) || 0);
+    } catch (error) {
+      console.error("Total customers error:", error);
+    }
+  };
+
+  // FETCH PRODUCTS
+  const fetchProducts = async () => {
+    try {
+      const response = await fetch(
+        `${BASE_URL}/api/products`
+      );
+
+      const data = await response.json();
+
+      console.log("Products API status:", response.status);
+      console.log("Products API response:", data);
 
       if (!response.ok) {
         throw new Error(
@@ -169,9 +153,7 @@ const fetchTotalCustomers = async () => {
         : data.products;
 
       if (!Array.isArray(products)) {
-        throw new Error(
-          "Products array not found in API response"
-        );
+        throw new Error("Products array not found in API response");
       }
 
       setProductList(products);
@@ -181,6 +163,7 @@ const fetchTotalCustomers = async () => {
     }
   };
 
+  // LOAD DASHBOARD DATA AFTER ADMIN LOGIN
   useEffect(() => {
     if (admin) {
       fetchProducts();
@@ -189,12 +172,7 @@ const fetchTotalCustomers = async () => {
     }
   }, [admin]);
 
- ;
-
-  /* =========================
-     EDIT PRODUCT
-  ========================= */
-
+  // EDIT PRODUCT
   const handleEditProduct = (product) => {
     setEditingProductId(product.id);
 
@@ -217,10 +195,7 @@ const fetchTotalCustomers = async () => {
     });
   };
 
-  /* =========================
-     ADD / UPDATE PRODUCT
-  ========================= */
-
+  // ADD / UPDATE PRODUCT
   const handleAddProduct = async (e) => {
     e.preventDefault();
 
@@ -243,45 +218,39 @@ const fetchTotalCustomers = async () => {
 
       const url = isEditing
         ? `${BASE_URL}/api/products/${editingProductId}`
-        : "${BASE_URL}/api/products";
+        : `${BASE_URL}/api/products`;
+
+      const token = localStorage.getItem("adminToken");
 
       const response = await fetch(url, {
         method: isEditing ? "PUT" : "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
         body: formData,
       });
 
       const data = await response.json();
 
-      console.log("Server response:", data);
+      console.log("Product save response:", data);
 
       if (!response.ok) {
         throw new Error(
           data.message ||
-            `Failed to ${isEditing ? "update" : "add"} product`
+          `Failed to ${isEditing ? "update" : "add"} product`
         );
       }
 
       alert(
         isEditing
-          ? "Product updated successfully! ✅"
-          : "Product added successfully! ✅"
+          ? "Product updated successfully!"
+          : "Product added successfully!"
       );
 
       await fetchProducts();
 
       setEditingProductId(null);
-
-      setProductForm({
-        name: "",
-        description: "",
-        price: "",
-        category: "",
-        image: null,
-        stock: "",
-        unit: "",
-        rating: "",
-      });
-
+      setProductForm(initialProductForm);
       setShowProductForm(false);
     } catch (error) {
       console.error("Save product error:", error);
@@ -289,30 +258,28 @@ const fetchTotalCustomers = async () => {
     }
   };
 
-  /* =========================
-     DELETE PRODUCT
-  ========================= */
-
+  // DELETE PRODUCT
   const handleDeleteProduct = async (id) => {
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this product?"
     );
 
-    if (!confirmDelete) {
-      return;
-    }
+    if (!confirmDelete) return;
 
     try {
+      const token = localStorage.getItem("adminToken");
+
       const response = await fetch(
         `${BASE_URL}/api/products/${id}`,
         {
           method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
         }
       );
 
       const data = await response.json();
-
-      console.log("Delete response:", data);
 
       if (!response.ok) {
         throw new Error(
@@ -320,42 +287,25 @@ const fetchTotalCustomers = async () => {
         );
       }
 
-      alert("Product deleted successfully! 🗑️");
+      alert("Product deleted successfully!");
 
       setProductList((prevProducts) =>
         prevProducts.filter((product) => product.id !== id)
       );
     } catch (error) {
-      console.error(error);
+      console.error("Delete product error:", error);
       alert(error.message || "Something went wrong");
     }
   };
 
-  /* =========================
-     OPEN ADD PRODUCT FORM
-  ========================= */
-
+  // OPEN ADD PRODUCT FORM
   const handleAddProductButton = () => {
     setEditingProductId(null);
-
-    setProductForm({
-      name: "",
-      description: "",
-      price: "",
-      category: "",
-      image: null,
-      stock: "",
-      unit: "",
-      rating: "",
-    });
-
+    setProductForm(initialProductForm);
     setShowProductForm(!showProductForm);
   };
 
-  /* =========================
-     MENU ITEMS
-  ========================= */
-
+  // MENU ITEMS
   const menuItems = [
     "Dashboard",
     "Products",
@@ -364,33 +314,22 @@ const fetchTotalCustomers = async () => {
     "Customers",
   ];
 
-  /* =========================
-     ADMIN LOGIN
-  ========================= */
-
+  // ADMIN LOGIN
   const handleAdminLogin = (data) => {
     localStorage.setItem("adminToken", data.token);
     localStorage.setItem("adminData", JSON.stringify(data.admin));
-
     setAdmin(data.admin);
   };
 
-  /* =========================
-     ADMIN LOGOUT
-  ========================= */
-
+  // ADMIN LOGOUT
   const handleLogout = () => {
     localStorage.removeItem("adminToken");
     localStorage.removeItem("adminData");
-
     setAdmin(null);
     setSidebarOpen(false);
   };
 
-  /* =========================
-     SIDEBAR MENU CLICK
-  ========================= */
-
+  // SIDEBAR MENU CLICK
   const handleMenuClick = (item) => {
     setActivePage(item);
     setSidebarOpen(false);
@@ -403,10 +342,6 @@ const fetchTotalCustomers = async () => {
   return (
     <div className="admin-container">
 
-      {/* =========================
-          HAMBURGER BUTTON
-      ========================= */}
-
       <button
         type="button"
         className="hamburger-btn"
@@ -417,20 +352,12 @@ const fetchTotalCustomers = async () => {
         {sidebarOpen ? "✕" : "☰"}
       </button>
 
-      {/* =========================
-          MOBILE OVERLAY
-      ========================= */}
-
       {sidebarOpen && (
         <div
           className="sidebar-overlay"
           onClick={() => setSidebarOpen(false)}
         />
       )}
-
-      {/* =========================
-          SIDEBAR
-      ========================= */}
 
       <aside
         className={`sidebar ${
@@ -458,7 +385,6 @@ const fetchTotalCustomers = async () => {
               {item === "Orders" && "📦"}
               {item === "Order Management" && "📋"}
               {item === "Customers" && "👥"}
-
               <span>{item}</span>
             </button>
           ))}
@@ -472,57 +398,40 @@ const fetchTotalCustomers = async () => {
         </button>
       </aside>
 
-      {/* =========================
-          MAIN CONTENT
-      ========================= */}
-
       <main className="main-content">
-
-        {/* TOP BAR */}
 
         <header className="topbar">
           <div>
             <h1>{activePage}</h1>
-
-            <p>
-              Welcome to Vegetable Store Admin Panel
-            </p>
+            <p>Welcome to Vegetable Store Admin Panel</p>
           </div>
 
           <div className="admin-profile">
+            <NotificationBell
+              onOpenOrders={() => setActivePage("Orders")}
+            />
 
-  {/* IN-APP NEW ORDER NOTIFICATIONS */}
-  <NotificationBell
-    onOpenOrders={() => setActivePage("Orders")}
-  />
+            <button
+              type="button"
+              className="notification-button"
+              onClick={handleEnableNotifications}
+            >
+              🔔 Enable Notifications
+            </button>
 
-  {/* EXISTING BROWSER PUSH NOTIFICATIONS */}
-  <button
-    type="button"
-    className="notification-button"
-    onClick={handleEnableNotifications}
-  >
-    🔔 Enable Notifications
-  </button>
-
-  <span className="admin-profile-name">
-    👤 vamsi vangalapati
-  </span>
-
-</div>
+            <span className="admin-profile-name">
+              👤 vamsi vangalapati
+            </span>
+          </div>
         </header>
 
-        {/* =========================
-            DASHBOARD
-        ========================= */}
-
+        {/* DASHBOARD */}
         {activePage === "Dashboard" && (
           <section>
             <div className="cards">
 
               <div className="dashboard-card">
                 <div className="card-icon">🥦</div>
-
                 <div>
                   <h3>Total Products</h3>
                   <h2>{productList.length}</h2>
@@ -531,7 +440,6 @@ const fetchTotalCustomers = async () => {
 
               <div className="dashboard-card">
                 <div className="card-icon">👥</div>
-
                 <div>
                   <h3>Total Customers</h3>
                   <h2>{totalCustomers}</h2>
@@ -540,7 +448,6 @@ const fetchTotalCustomers = async () => {
 
               <div className="dashboard-card">
                 <div className="card-icon">📦</div>
-
                 <div>
                   <h3>Total Orders</h3>
                   <h2>{totalOrders}</h2>
@@ -549,7 +456,6 @@ const fetchTotalCustomers = async () => {
 
               <div className="dashboard-card">
                 <div className="card-icon">💰</div>
-
                 <div>
                   <h3>Total Sales</h3>
                   <h2>0</h2>
@@ -560,7 +466,6 @@ const fetchTotalCustomers = async () => {
 
             <div className="welcome-box">
               <h2>Welcome Admin 👋</h2>
-
               <p>
                 Manage products, orders and customers
                 from this dashboard.
@@ -569,10 +474,7 @@ const fetchTotalCustomers = async () => {
           </section>
         )}
 
-        {/* =========================
-            PRODUCTS
-        ========================= */}
-
+        {/* PRODUCTS */}
         {activePage === "Products" && (
           <section className="page-section">
 
@@ -586,8 +488,6 @@ const fetchTotalCustomers = async () => {
                 + Add Product
               </button>
             </div>
-
-            {/* PRODUCT FORM */}
 
             {showProductForm && (
               <div className="product-form">
@@ -616,15 +516,10 @@ const fetchTotalCustomers = async () => {
                       onChange={handleProductChange}
                       required
                     >
-                      <option value="">
-                        Select Category
-                      </option>
+                      <option value="">Select Category</option>
 
                       {categories.map((category) => (
-                        <option
-                          key={category}
-                          value={category}
-                        >
+                        <option key={category} value={category}>
                           {category}
                         </option>
                       ))}
@@ -705,18 +600,7 @@ const fetchTotalCustomers = async () => {
                       className="cancel-button"
                       onClick={() => {
                         setEditingProductId(null);
-
-                        setProductForm({
-                          name: "",
-                          description: "",
-                          price: "",
-                          category: "",
-                          image: null,
-                          stock: "",
-                          unit: "",
-                          rating: "",
-                        });
-
+                        setProductForm(initialProductForm);
                         setShowProductForm(false);
                       }}
                     >
@@ -726,8 +610,6 @@ const fetchTotalCustomers = async () => {
                 </form>
               </div>
             )}
-
-            {/* PRODUCTS TABLE */}
 
             <div className="products-table-container">
               <h3>All Products</h3>
@@ -749,10 +631,7 @@ const fetchTotalCustomers = async () => {
                 <tbody>
                   {productList.length === 0 ? (
                     <tr>
-                      <td
-                        colSpan="8"
-                        className="no-products"
-                      >
+                      <td colSpan="8" className="no-products">
                         No products found.
                       </td>
                     </tr>
@@ -779,39 +658,28 @@ const fetchTotalCustomers = async () => {
                               }}
                             />
                           ) : (
-                            <div className="no-image">
-                              🥦
-                            </div>
+                            <div className="no-image">🥦</div>
                           )}
                         </td>
 
                         <td>{product.name}</td>
-
                         <td>₹{product.price}</td>
-
                         <td>{product.category}</td>
-
                         <td>{product.stock}</td>
-
                         <td>{product.unit}</td>
-
                         <td>⭐ {product.rating}</td>
 
                         <td className="action-buttons">
                           <button
                             className="edit-button"
-                            onClick={() =>
-                              handleEditProduct(product)
-                            }
+                            onClick={() => handleEditProduct(product)}
                           >
                             ✏️ Edit
                           </button>
 
                           <button
                             className="delete-button"
-                            onClick={() =>
-                              handleDeleteProduct(product.id)
-                            }
+                            onClick={() => handleDeleteProduct(product.id)}
                           >
                             🗑️ Delete
                           </button>
@@ -826,24 +694,15 @@ const fetchTotalCustomers = async () => {
           </section>
         )}
 
-        {/* =========================
-            ORDERS
-        ========================= */}
-
+        {/* ORDERS */}
         {activePage === "Orders" && <Orders />}
 
-        {/* =========================
-            ORDER MANAGEMENT
-        ========================= */}
-
+        {/* ORDER MANAGEMENT */}
         {activePage === "Order Management" && (
           <OrderManagement />
         )}
 
-        {/* =========================
-            CUSTOMERS
-        ========================= */}
-
+        {/* CUSTOMERS */}
         {activePage === "Customers" && (
           <section className="page-section">
 
@@ -853,7 +712,6 @@ const fetchTotalCustomers = async () => {
 
             <div className="empty-box">
               <h3>👥 Customers</h3>
-
               <p>
                 Registered customers will appear here.
               </p>
